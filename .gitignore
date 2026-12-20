@@ -1,0 +1,34 @@
+# Raw collected data (never edited or committed)
+data/raw/*
+!data/raw/.gitkeep
+
+# Model weights & checkpoints
+models/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.h5
+*.pkl
+*.joblib
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing & IDE
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
