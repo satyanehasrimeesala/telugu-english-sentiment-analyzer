@@ -26,6 +26,7 @@
 - Implemented `src/evaluate.py` (accuracy, macro F1, confusion matrices, language-mix error analysis to `reports/errors.csv`, comparison table to `reports/results.md`)
 - Updated `app.py` with XLM-R inference, TF-IDF baseline fallback with user notice, per-label confidence bars, and language-mix ratio display
 - Prepared Hugging Face Spaces deployment: added Spaces YAML header to `README.md`, pinned `requirements.txt`, and created `DEPLOY.md`
+- Updated `README.md` Problem Statement and Literature & References with IEEE/Elicit AI findings (Suraj et al. 2024, Vijaychandra et al. 2025, Kusampudi et al. 2021, Reddy 2026)
 
 ## What's Next
 1. Create a Python virtual environment (`.venv`), install `requirements.txt`, and run `pytest -v`.
