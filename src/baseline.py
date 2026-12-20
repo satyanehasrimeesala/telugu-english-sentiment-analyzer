@@ -11,6 +11,8 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
+from src.preprocess import build_model_input
+
 DEFAULT_DATA_PATH = Path("data/processed/labeled.csv")
 DEFAULT_MODEL_PATH = Path("models/baseline.joblib")
 
@@ -50,7 +52,7 @@ def train_baseline(
     df = pd.read_csv(data_path)
     df = df.dropna(subset=["text", "label"])
 
-    X = df["text"].astype(str).tolist()
+    X = [build_model_input(t) for t in df["text"].astype(str)]
     y = df["label"].astype(str).tolist()
 
     X_train, X_val, y_train, y_val = train_test_split(

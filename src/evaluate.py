@@ -17,6 +17,7 @@ from sklearn.model_selection import train_test_split
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from src.baseline import predict_baseline
+from src.ensemble import predict_ensemble
 from src.preprocess import compute_language_mix_ratio
 
 LABELS = ["negative", "neutral", "positive"]
@@ -134,6 +135,7 @@ def evaluate_all(
     data_path: Path = Path("data/processed/labeled.csv"),
     baseline_path: Path = Path("models/baseline.joblib"),
     xlmr_dir: Path = Path("models/xlmr"),
+    indicbert_dir: Path = Path("models/indicbert"),
     reports_dir: Path = REPORTS_DIR,
 ) -> None:
     """Evaluate baseline and XLM-R on the 20% validation split and write reports."""
@@ -180,6 +182,36 @@ def evaluate_all(
         )
         all_errors.append(err_df_xlmr)
         results.append({"model": "XLM-RoBERTa (xlm-roberta-base)", **metrics_xlmr})
+
+    if indicbert_dir.exists():
+        y_pred_indic = predict_transformer(indicbert_dir, X_val)
+        metrics_indic = compute_metrics(y_val, y_pred_indic)
+        plot_confusion_matrix(
+            y_val,
+            y_pred_indic,
+            save_path=reports_dir / "confusion_matrix_indicbert.png",
+            title="IndicBERT (ai4bharat/IndicBERTv2-MLM-only)",
+        )
+        _, err_df_indic = analyze_errors_by_language_mix(
+            X_val, y_val, y_pred_indic, mix_ratios, model_name="indicbert"
+        )
+        all_errors.append(err_df_indic)
+        results.append({"model": "IndicBERT (IndicBERTv2-MLM-only)", **metrics_indic})
+
+    if baseline_path.exists() and (xlmr_dir / "config.json").exists():
+        y_pred_ens, _ = predict_ensemble(X_val, baseline_path=baseline_path, xlmr_dir=xlmr_dir)
+        metrics_ens = compute_metrics(y_val, y_pred_ens)
+        plot_confusion_matrix(
+            y_val,
+            y_pred_ens,
+            save_path=reports_dir / "confusion_matrix_ensemble.png",
+            title="Ensemble (XLM-R + TF-IDF Baseline)",
+        )
+        _, err_df_ens = analyze_errors_by_language_mix(
+            X_val, y_val, y_pred_ens, mix_ratios, model_name="ensemble"
+        )
+        all_errors.append(err_df_ens)
+        results.append({"model": "Ensemble (XLM-R + TF-IDF)", **metrics_ens})
 
     if all_errors:
         combined_errors = pd.concat(all_errors, ignore_index=True)

@@ -83,8 +83,9 @@ telugu-english-sentiment-analyzer/
 
 | Model | Accuracy | Macro F1 | Notes |
 | --- | --- | --- | --- |
-| TF-IDF (char 2–5) + Logistic Regression | 80.27% | 78.23% | Baseline on 19,868 CMTET rows (80/20 split) |
+| TF-IDF (char 2–5) + Logistic Regression | 80.52% | 78.60% | Baseline on 19,868 CMTET rows (80/20 split, emoji + hashtag features) |
 | XLM-RoBERTa (`xlm-roberta-base`) | TBD | TBD | Fine-tuned (run `python -m src.transformer`) |
+| Ensemble (XLM-R + TF-IDF) | TBD | TBD | Weighted soft voting (`src/ensemble.py`) |
 
 ## Literature & References
 

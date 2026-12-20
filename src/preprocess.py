@@ -8,6 +8,25 @@ LATIN_CHAR_PATTERN = re.compile(r"[A-Za-z]")
 URL_PATTERN = re.compile(r"https?://\S+|www\.\S+")
 MENTION_PATTERN = re.compile(r"@\w+")
 ELONGATION_PATTERN = re.compile(r"(.)\1{2,}")
+TRANSLITERATION_VARIANTS = {
+    "chaala": "chala",
+    "chalaa": "chala",
+    "bagundhi": "bagundi",
+    "bagundii": "bagundi",
+    "bagoledu": "bagoledu",
+    "bagoledhu": "bagoledu",
+    "undhi": "undi",
+    "ledhu": "ledu",
+    "leduu": "ledu",
+    "endhuku": "enduku",
+    "manchidhi": "manchidi",
+    "kaadu": "kadu",
+    "kaadhu": "kadu",
+    "avnu": "avunu",
+    "chethha": "chetha",
+    "masthu": "mastu",
+    "superr": "super",
+}
 EMOJI_PATTERN = re.compile(
     "["
     "\U0001F300-\U0001F5FF"
@@ -38,6 +57,11 @@ def normalize_text(text: str) -> Tuple[str, List[str]]:
     cleaned = MENTION_PATTERN.sub("", cleaned)
     cleaned = ELONGATION_PATTERN.sub(r"\1\1", cleaned)
     cleaned = "".join(ch.lower() if "A" <= ch <= "Z" else ch for ch in cleaned)
+    cleaned = re.sub(
+        r"\b(" + "|".join(re.escape(k) for k in TRANSLITERATION_VARIANTS) + r")\b",
+        lambda m: TRANSLITERATION_VARIANTS[m.group(0)],
+        cleaned,
+    )
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned, extracted_emojis
 
@@ -89,3 +113,11 @@ def compute_language_mix_ratio(text: str) -> Dict[str, float]:
         "latin_ratio": counts["latin"] / total,
         "other_ratio": counts["other"] / total,
     }
+
+
+def build_model_input(text: str) -> str:
+    """Return normalized text with extracted emojis appended as explicit tokens."""
+    cleaned, emojis = normalize_text(text)
+    if emojis:
+        return f"{cleaned} {' '.join(emojis)}".strip()
+    return cleaned

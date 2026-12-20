@@ -8,7 +8,8 @@ import streamlit as st
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from src.preprocess import compute_language_mix_ratio, normalize_text
+from src.ensemble import predict_ensemble
+from src.preprocess import build_model_input, compute_language_mix_ratio, normalize_text
 
 XLMR_DIR = Path("models/xlmr")
 BASELINE_PATH = Path("models/baseline.joblib")
@@ -37,6 +38,8 @@ def load_baseline(model_path: Path):
 
 def get_active_model_name() -> str:
     """Return a human-readable label for whichever trained model is available."""
+    if (XLMR_DIR / "config.json").exists() and BASELINE_PATH.exists():
+        return "Ensemble (XLM-RoBERTa + TF-IDF Baseline)"
     if (XLMR_DIR / "config.json").exists():
         return "XLM-RoBERTa (`models/xlmr/`)"
     if BASELINE_PATH.exists():
@@ -50,6 +53,12 @@ def predict_sentiment(text: str) -> Tuple[str, Dict[str, float], bool]:
     Returns:
         Tuple of (predicted_label, label_probabilities, used_fallback).
     """
+    if (XLMR_DIR / "config.json").exists() and BASELINE_PATH.exists():
+        labels, prob_maps = predict_ensemble(
+            [text], baseline_path=BASELINE_PATH, xlmr_dir=XLMR_DIR
+        )
+        return labels[0], prob_maps[0], False
+
     if (XLMR_DIR / "config.json").exists():
         tokenizer, model = load_xlmr(XLMR_DIR)
         inputs = tokenizer(

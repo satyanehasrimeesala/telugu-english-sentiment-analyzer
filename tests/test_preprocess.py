@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.preprocess import compute_language_mix_ratio, normalize_text
+from src.preprocess import build_model_input, compute_language_mix_ratio, normalize_text
 
 
 def test_language_mix_ratio_mixed_telugu_and_english() -> None:
@@ -37,5 +37,19 @@ def test_normalize_text_extracts_emojis_and_collapses_elongations() -> None:
     raw = "@user Ee movie bagundiiii 😍🔥 https://example.com"
     cleaned, emojis = normalize_text(raw)
 
-    assert cleaned == "ee movie bagundii"
+    assert cleaned == "ee movie bagundi"
     assert emojis == ["😍", "🔥"]
+
+
+def test_normalize_text_transliteration_variants() -> None:
+    """normalize_text maps common Romanized Telugu spelling variants."""
+    cleaned, _ = normalize_text("Chaala bagundhi, chethha ga ledhu")
+    assert cleaned == "chala bagundi, chetha ga ledu"
+
+
+def test_build_model_input_preserves_emojis_and_hashtags() -> None:
+    """build_model_input keeps hashtags and appends extracted emojis."""
+    out = build_model_input("Super movie #Blockbuster 😍🔥")
+    assert "#blockbuster" in out
+    assert "😍" in out
+    assert "🔥" in out

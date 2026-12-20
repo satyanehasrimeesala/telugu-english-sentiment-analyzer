@@ -18,6 +18,8 @@ from transformers import (
     TrainingArguments,
 )
 
+from src.preprocess import normalize_text
+
 LABEL2ID = {"negative": 0, "neutral": 1, "positive": 2}
 ID2LABEL = {v: k for k, v in LABEL2ID.items()}
 
@@ -54,10 +56,12 @@ def load_transformer_model(
 
 def fine_tune_transformer(
     config_path: Path = Path("config.yaml"),
+    model_key: str = "xlmr",
     smoke_test: bool = False,
 ) -> Trainer:
-    """Fine-tune xlm-roberta-base on the 80/20 stratified split and save best model."""
+    """Fine-tune a configured transformer on the 80/20 stratified split and save best model."""
     cfg = load_config(config_path)
+    model_cfg = cfg["models"][model_key]
     df = pd.read_csv(cfg["data_path"]).dropna(subset=["text", "label"])
 
     if smoke_test:
@@ -75,15 +79,16 @@ def fine_tune_transformer(
     )
 
     tokenizer, model = load_transformer_model(
-        model_name=cfg["model_name"],
+        model_name=model_cfg["model_name"],
         num_labels=int(cfg.get("num_labels", 3)),
     )
 
     max_length = int(cfg.get("max_length", 128))
 
     def tokenize_fn(batch: Dict[str, Any]) -> Dict[str, Any]:
+        normalized = [normalize_text(t)[0] for t in batch["text"]]
         return tokenizer(
-            batch["text"],
+            normalized,
             truncation=True,
             padding="max_length",
             max_length=max_length,
@@ -99,7 +104,7 @@ def fine_tune_transformer(
         preserve_index=False,
     ).map(tokenize_fn, batched=True)
 
-    output_dir = Path(cfg.get("output_dir", "models/xlmr"))
+    output_dir = Path(model_cfg["output_dir"])
     epochs = 1 if smoke_test else int(cfg.get("num_epochs", 5))
     batch_size = int(cfg.get("batch_size", 16))
     learning_rate = float(cfg.get("learning_rate", 2e-5))
@@ -139,9 +144,15 @@ def fine_tune_transformer(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Fine-tune XLM-R sentiment model.")
+    parser = argparse.ArgumentParser(description="Fine-tune XLM-R / IndicBERT sentiment models.")
     parser.add_argument(
         "--config", type=Path, default=Path("config.yaml"), help="Path to config.yaml"
+    )
+    parser.add_argument(
+        "--model",
+        choices=("xlmr", "indicbert", "all"),
+        default="all",
+        help="Which model(s) from config.yaml to fine-tune.",
     )
     parser.add_argument(
         "--smoke-test",
@@ -149,4 +160,6 @@ if __name__ == "__main__":
         help="Run a 50-sample, 1-epoch smoke test.",
     )
     args = parser.parse_args()
-    fine_tune_transformer(config_path=args.config, smoke_test=args.smoke_test)
+    keys = ("xlmr", "indicbert") if args.model == "all" else (args.model,)
+    for key in keys:
+        fine_tune_transformer(config_path=args.config, model_key=key, smoke_test=args.smoke_test)
