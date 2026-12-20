@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.preprocess import compute_language_mix_ratio
+from src.preprocess import compute_language_mix_ratio, normalize_text
 
 
 def test_language_mix_ratio_mixed_telugu_and_english() -> None:
@@ -30,3 +30,12 @@ def test_language_mix_ratio_empty_text() -> None:
     ratios = compute_language_mix_ratio("   ")
 
     assert ratios == {"telugu_ratio": 0.0, "latin_ratio": 0.0, "other_ratio": 0.0}
+
+
+def test_normalize_text_extracts_emojis_and_collapses_elongations() -> None:
+    """normalize_text extracts emojis, removes URLs/mentions, and collapses elongations."""
+    raw = "@user Ee movie bagundiiii 😍🔥 https://example.com"
+    cleaned, emojis = normalize_text(raw)
+
+    assert cleaned == "ee movie bagundii"
+    assert emojis == ["😍", "🔥"]

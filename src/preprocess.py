@@ -7,13 +7,24 @@ TELUGU_CHAR_PATTERN = re.compile(r"[\u0C00-\u0C7F]")
 LATIN_CHAR_PATTERN = re.compile(r"[A-Za-z]")
 URL_PATTERN = re.compile(r"https?://\S+|www\.\S+")
 MENTION_PATTERN = re.compile(r"@\w+")
+ELONGATION_PATTERN = re.compile(r"(.)\1{2,}")
+EMOJI_PATTERN = re.compile(
+    "["
+    "\U0001F300-\U0001F5FF"
+    "\U0001F600-\U0001F64F"
+    "\U0001F680-\U0001F6FF"
+    "\U0001F900-\U0001F9FF"
+    "\U00002600-\U000027BF"
+    "]",
+    flags=re.UNICODE,
+)
 
 
 def normalize_text(text: str) -> Tuple[str, List[str]]:
     """Normalize code-mixed text while preserving Telugu script.
 
-    Lowercases English characters, removes URLs and @mentions, and extracts
-    emojis into a separate list.
+    Lowercases English characters, collapses 3+ repeated characters, removes
+    URLs and @mentions, and extracts emojis into a separate list.
 
     Args:
         text: Raw social media text.
@@ -21,12 +32,13 @@ def normalize_text(text: str) -> Tuple[str, List[str]]:
     Returns:
         Tuple of (cleaned_text, extracted_emojis).
     """
-    # TODO: Implement emoji extraction into a separate feature and full normalization.
-    cleaned = URL_PATTERN.sub("", text)
+    extracted_emojis = EMOJI_PATTERN.findall(text)
+    cleaned = EMOJI_PATTERN.sub(" ", text)
+    cleaned = URL_PATTERN.sub("", cleaned)
     cleaned = MENTION_PATTERN.sub("", cleaned)
+    cleaned = ELONGATION_PATTERN.sub(r"\1\1", cleaned)
     cleaned = "".join(ch.lower() if "A" <= ch <= "Z" else ch for ch in cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    extracted_emojis: List[str] = []
     return cleaned, extracted_emojis
 
 
