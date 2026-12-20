@@ -13,6 +13,11 @@ from src.preprocess import compute_language_mix_ratio, normalize_text
 XLMR_DIR = Path("models/xlmr")
 BASELINE_PATH = Path("models/baseline.joblib")
 LABELS = ("negative", "neutral", "positive")
+EXAMPLES = [
+    "Ee movie chala bagundi, super acting!",
+    "ఈ సినిమా చాలా బోరింగ్ గా ఉంది, waste of time.",
+    "Trailer okayish ga undi, let's see how the movie is.",
+]
 
 
 @st.cache_resource
@@ -28,6 +33,15 @@ def load_xlmr(model_dir: Path):
 def load_baseline(model_path: Path):
     """Load and cache the TF-IDF + Logistic Regression baseline."""
     return joblib.load(model_path)
+
+
+def get_active_model_name() -> str:
+    """Return a human-readable label for whichever trained model is available."""
+    if (XLMR_DIR / "config.json").exists():
+        return "XLM-RoBERTa (`models/xlmr/`)"
+    if BASELINE_PATH.exists():
+        return "TF-IDF + Logistic Regression (`models/baseline.joblib`)"
+    return "None (train baseline or XLM-R first)"
 
 
 def predict_sentiment(text: str) -> Tuple[str, Dict[str, float], bool]:
@@ -62,7 +76,7 @@ def predict_sentiment(text: str) -> Tuple[str, Dict[str, float], bool]:
         return pred_label, prob_map, True
 
     raise FileNotFoundError(
-        "No trained model found. Train either models/xlmr/ or models/baseline.joblib first."
+        "No trained model found. Train either `models/xlmr/` or `models/baseline.joblib` first."
     )
 
 
@@ -73,15 +87,30 @@ def main() -> None:
         page_icon="💬",
         layout="centered",
     )
-    st.title("Telugu-English Code-Mixed Sentiment Analyzer")
+
+    with st.sidebar:
+        st.header("Model Status")
+        st.write(f"**Active Model:** {get_active_model_name()}")
+        st.divider()
+        st.subheader("Quick Examples")
+        for idx, ex in enumerate(EXAMPLES):
+            if st.button(f"Example {idx + 1}", key=f"ex_{idx}", use_container_width=True):
+                st.session_state["input_text"] = ex
+
+    st.title("💬 Telugu-English Code-Mixed Sentiment Analyzer")
     st.write(
-        "Enter social media text mixing Telugu and English "
-        "(e.g., *'Ee movie chala bagundi, super acting!'*)."
+        "Classify social media text mixing Telugu and English into "
+        "**Positive**, **Negative**, or **Neutral** sentiment."
     )
 
-    user_input = st.text_area("Input Text", height=120)
+    user_input = st.text_area(
+        "Input Text",
+        key="input_text",
+        height=120,
+        placeholder="e.g., Ee movie chala bagundi, super acting!",
+    )
 
-    if st.button("Analyze Sentiment"):
+    if st.button("Analyze Sentiment", type="primary", use_container_width=True):
         if not user_input.strip():
             st.warning("Please enter some text to analyze.")
             return
@@ -110,7 +139,10 @@ def main() -> None:
             st.progress(min(max(score, 0.0), 1.0))
 
         st.subheader("Language Mix Ratio")
-        st.json(mix_ratio)
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Telugu Script", f"{mix_ratio['telugu_ratio']:.0%}")
+        col2.metric("Latin Script", f"{mix_ratio['latin_ratio']:.0%}")
+        col3.metric("Other", f"{mix_ratio['other_ratio']:.0%}")
 
 
 if __name__ == "__main__":
