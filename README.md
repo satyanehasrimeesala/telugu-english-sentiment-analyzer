@@ -1,3 +1,14 @@
+---
+title: Telugu-English Code-Mixed Sentiment Analyzer
+emoji: 💬
+colorFrom: blue
+colorTo: indigo
+sdk: streamlit
+sdk_version: 1.32.0
+app_file: app.py
+pinned: false
+---
+
 # Telugu-English Code-Mixed Sentiment Analyzer
 
 A sentiment analysis pipeline for classifying social media text that mixes Telugu and English (e.g., *"Ee movie chala bagundi, super acting!"*) into **positive**, **negative**, or **neutral** sentiment.
