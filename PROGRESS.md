@@ -3,7 +3,7 @@
 > **Session Rule:** Read this file at the start of every session before doing anything else, and update it at the end of every task.
 
 ## Current Stage
-**Stage 2: Data Collection (Blocked on unauthenticated Reddit JSON)**
+**Stage 3: Baseline Trained & Evaluated (19,868 CMTET rows)**
 
 ## What's Done
 - Created project directory structure: `data/raw/`, `data/processed/`, `notebooks/`, `src/`, `tests/`
