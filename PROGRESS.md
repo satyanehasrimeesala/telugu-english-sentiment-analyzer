@@ -30,6 +30,7 @@
 - Polished `README.md` (added Quickstart, Key Features, and Project Structure) and enhanced `app.py` (added sidebar with model status, quick example buttons, and 3-column language-mix metrics)
 - Updated `config.yaml`, `src/transformer.py`, and `src/evaluate.py` to support both `xlm-roberta-base` (`models/xlmr/`) and `ai4bharat/IndicBERTv2-MLM-only` (`models/indicbert/`)
 - Added `src/ensemble.py` (weighted soft voting between XLM-R and TF-IDF baseline) and wired it into `src/evaluate.py` and `app.py`
+- Added multimodal support in `src/multimodal.py` and `app.py` (Image OCR via EasyOCR, Audio/Voice & Video transcription via faster-whisper + ffmpeg)
 
 ## What's Next
 1. Create a Python virtual environment (`.venv`), install `requirements.txt`, and run `pytest -v`.
