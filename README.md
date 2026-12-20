@@ -51,8 +51,9 @@ python -m src.transformer
 # 6. Evaluate both models
 python -m src.evaluate
 
-# 7. Launch the local Streamlit app
+# 7. Launch the local Streamlit app (http://localhost:8501)
 streamlit run app.py
+# Or double-click start_app.bat in the project root
 ```
 
 ## Project Structure
